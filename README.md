@@ -37,26 +37,26 @@ KetikKilat provides an uninterrupted typing benchmark environment. It calculates
 
 ```text
 ketikkilat/
-├── public/                 # Static assets and icons
-├── src/
-│   ├── app/                # Route handlers and layout entry points
-│   │   ├── api/            # Leaderboard verification and score endpoints
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/         # Atomic and compound UI blocks
-│   │   ├── Header.tsx
-│   │   ├── Leaderboard.tsx
-│   │   ├── MetricDisplay.tsx
-│   │   └── TypingEngine.tsx
-│   ├── hooks/              # Custom execution hooks
-│   │   ├── useAudioClick.ts
-│   │   └── useTypingTest.ts
-│   ├── lib/                # Utility modules, metrics calculation, and clients
-│   │   ├── metrics.ts
-│   │   └── supabase.ts
-│   └── types/              # Telemetry and state interfaces
-├── tailwind.config.ts
+├── app/                    # Next.js App Router pages, layout, and API routes
+│   ├── api/                # Leaderboard and real-time SSE presence endpoints
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/             # Interactive UI components
+│   ├── KeyboardVisualizer.tsx
+│   ├── LiveStats.tsx
+│   ├── Navbar.tsx
+│   ├── OnlineLeaderboardPanel.tsx
+│   ├── PerformanceChart.tsx
+│   ├── ResultsView.tsx
+│   └── TypingArea.tsx
+├── hooks/                  # Custom React hooks
+├── lib/                    # Sound synthesis, storage, theme engine, word bank
+├── public/                 # Static assets
+├── types/                  # TypeScript telemetry & state definitions
+├── next.config.ts
 ├── tsconfig.json
+├── pnpm-lock.yaml
 └── package.json
 ```
 
@@ -67,7 +67,7 @@ ketikkilat/
 ### Prerequisites
 
 - Node.js >= 18.17.0
-- npm, pnpm, or yarn
+- pnpm >= 10 (recommended: `corepack enable`)
 
 ### Installation
 
@@ -77,24 +77,19 @@ ketikkilat/
    cd ketikkilat
    ```
 
-2. Install dependencies:
+2. Install dependencies with pnpm:
    ```bash
-   npm install
+   pnpm install
    ```
 
 3. Set up environment variables:
    ```bash
    cp .env.example .env.local
    ```
-   Provide the required keys if connecting to an external leaderboard database:
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
 
 4. Run the development server:
    ```bash
-   npm run dev
+   pnpm dev
    ```
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser.
@@ -106,8 +101,8 @@ ketikkilat/
 To generate an optimized production bundle:
 
 ```bash
-npm run build
-npm run start
+pnpm build
+pnpm start
 ```
 
 ---

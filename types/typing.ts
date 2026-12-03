@@ -37,9 +37,10 @@ export interface TestResult {
   historyPoints: PerformanceDataPoint[];
 }
 
+export type ThemeMode = 'light' | 'dark';
+
 export interface ThemeConfig {
-  id: string;
-  name: string;
+  mode: ThemeMode;
   bg: string;
   surface: string;
   surfaceBorder: string;
@@ -53,8 +54,7 @@ export interface ThemeConfig {
 }
 
 export interface UserSettings {
-  themeId: string;
-  customTheme: ThemeConfig;
+  themeMode: ThemeMode;
   soundEnabled: boolean;
   soundVolume: number; // 0 - 100
   soundProfile: 'mechanical' | 'thock' | 'typewriter' | 'bubble';

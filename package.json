@@ -1,7 +1,8 @@
 {
-  "name": "ai-studio-applet",
-  "version": "0.1.0",
+  "name": "ketikkilat",
+  "version": "0.2.0",
   "private": true,
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +11,6 @@
     "clean": "next clean"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^5.2.1",
     "@types/canvas-confetti": "^1.9.0",
     "autoprefixer": "^10.4.21",

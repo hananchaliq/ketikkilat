@@ -1,26 +1,24 @@
-import { ThemeConfig } from '@/types/typing';
+import { ThemeConfig, ThemeMode } from '@/types/typing';
 
-export const THEME_PRESETS: ThemeConfig[] = [
-  {
-    id: '10ff-classic',
-    name: 'KetikKilat Klasik (Default)',
-    bg: '#f1f5f9',
+export const KETIKKILAT_THEMES: Record<ThemeMode, ThemeConfig> = {
+  light: {
+    mode: 'light',
+    bg: '#f4f6f8',
     surface: '#ffffff',
-    surfaceBorder: '#94a3b8',
+    surfaceBorder: '#e2e8f0',
     text: '#0f172a',
-    textMuted: '#475569',
+    textMuted: '#64748b',
     accent: '#2563eb',
-    correct: '#15803d',
+    correct: '#16a34a',
     error: '#dc2626',
     caret: '#2563eb',
     chartLine: '#2563eb',
   },
-  {
-    id: '10ff-dark',
-    name: 'KetikKilat Dark',
-    bg: '#0f172a',
-    surface: '#1e293b',
-    surfaceBorder: '#334155',
+  dark: {
+    mode: 'dark',
+    bg: '#0b0f19',
+    surface: '#111827',
+    surfaceBorder: '#1e293b',
     text: '#f8fafc',
     textMuted: '#94a3b8',
     accent: '#38bdf8',
@@ -29,80 +27,26 @@ export const THEME_PRESETS: ThemeConfig[] = [
     caret: '#38bdf8',
     chartLine: '#38bdf8',
   },
-  {
-    id: 'clean-white',
-    name: 'Putih Minimalis',
-    bg: '#ffffff',
-    surface: '#f8fafc',
-    surfaceBorder: '#cbd5e1',
-    text: '#020617',
-    textMuted: '#475569',
-    accent: '#2563eb',
-    correct: '#15803d',
-    error: '#b91c1c',
-    caret: '#2563eb',
-    chartLine: '#2563eb',
-  },
-  {
-    id: 'midnight',
-    name: 'Midnight Navy',
-    bg: '#0a0e1a',
-    surface: '#121829',
-    surfaceBorder: '#1e293b',
-    text: '#e2e8f0',
-    textMuted: '#64748b',
-    accent: '#6366f1',
-    correct: '#22c55e',
-    error: '#ef4444',
-    caret: '#818cf8',
-    chartLine: '#6366f1',
-  },
-  {
-    id: 'oled',
-    name: 'OLED Black',
-    bg: '#000000',
-    surface: '#0d0d0d',
-    surfaceBorder: '#222222',
-    text: '#ffffff',
-    textMuted: '#777777',
-    accent: '#10b981',
-    correct: '#10b981',
-    error: '#f43f5e',
-    caret: '#10b981',
-    chartLine: '#10b981',
-  },
-  {
-    id: 'sepia',
-    name: 'Warm Sepia',
-    bg: '#fbf0d9',
-    surface: '#f4e6c7',
-    surfaceBorder: '#dac39f',
-    text: '#433422',
-    textMuted: '#8c7b64',
-    accent: '#b45309',
-    correct: '#15803d',
-    error: '#b91c1c',
-    caret: '#b45309',
-    chartLine: '#b45309',
-  },
-];
+};
 
-export const DEFAULT_THEME = THEME_PRESETS[0];
+export const DEFAULT_THEME_MODE: ThemeMode = 'light';
 
-export function isDarkTheme(theme: ThemeConfig): boolean {
-  return theme.id === '10ff-dark' || theme.id === 'midnight' || theme.id === 'oled';
+export function getThemeByMode(mode: ThemeMode): ThemeConfig {
+  return KETIKKILAT_THEMES[mode] ?? KETIKKILAT_THEMES.light;
 }
 
-export function applyThemeToDom(theme: ThemeConfig) {
+export function applyThemeToDom(mode: ThemeMode) {
   if (typeof document === 'undefined') return;
+  const theme = getThemeByMode(mode);
   const root = document.documentElement;
 
-  if (isDarkTheme(theme)) {
+  if (mode === 'dark') {
     root.classList.add('dark');
   } else {
     root.classList.remove('dark');
   }
 
+  root.style.colorScheme = mode;
   root.style.setProperty('--bg-app', theme.bg);
   root.style.setProperty('--bg-surface', theme.surface);
   root.style.setProperty('--bg-border', theme.surfaceBorder);
@@ -113,4 +57,73 @@ export function applyThemeToDom(theme: ThemeConfig) {
   root.style.setProperty('--color-error', theme.error);
   root.style.setProperty('--color-caret', theme.caret);
   root.style.setProperty('--color-chart', theme.chartLine);
+}
+
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (updateCallback: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
+};
+
+/**
+ * Switches between light and dark theme with a smooth circular reveal
+ * expanding from the toggle button's position using the View Transitions API.
+ */
+export async function transitionThemeMode(
+  nextMode: ThemeMode,
+  originElement: HTMLElement | null,
+  applyState: (mode: ThemeMode) => void
+): Promise<void> {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    applyState(nextMode);
+    return;
+  }
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const doc = document as DocumentWithViewTransition;
+
+  if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
+    applyThemeToDom(nextMode);
+    applyState(nextMode);
+    return;
+  }
+
+  let x = window.innerWidth / 2;
+  let y = 28;
+
+  if (originElement) {
+    const rect = originElement.getBoundingClientRect();
+    x = rect.left + rect.width / 2;
+    y = rect.top + rect.height / 2;
+  }
+
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = doc.startViewTransition(() => {
+    applyThemeToDom(nextMode);
+    applyState(nextMode);
+  });
+
+  try {
+    await transition.ready;
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`,
+        ],
+      },
+      {
+        duration: 540,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        pseudoElement: '::view-transition-new(root)',
+      }
+    );
+  } catch {
+    // Graceful no-op if transition is interrupted
+  }
 }

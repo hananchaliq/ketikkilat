@@ -133,7 +133,7 @@ export function LiveStats({
       {state === 'running' && (
         <div className="w-full h-1 bg-[var(--bg-border)]/60 rounded-full overflow-hidden relative">
           <div
-            className="h-full transition-all duration-300 ease-out rounded-full"
+            className="h-full transition-[width,background-color] duration-300 ease-out rounded-full"
             style={{
               width: `${Math.max(4, speedPercentage)}%`,
               backgroundColor:

@@ -1,6 +1,0 @@
-{
-  "summary":  "Rencana implementasi untuk pembaruan indikator pengguna online secara real-time per tab/jendela aktif (tanpa perlu refresh halaman) lengkap dengan animasi angka slide-up dari bawah ke atas (odometer roll-up) dan efek denyut hijau saat jumlah pengguna berubah.",
-  "updatedAt":  "2026-11-11T06:47:35.253091199Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

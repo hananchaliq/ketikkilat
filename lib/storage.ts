@@ -1,16 +1,11 @@
-import { UserSettings, TestResult, ThemeConfig } from '@/types/typing';
-import { DEFAULT_THEME, THEME_PRESETS } from './themes';
+import { UserSettings, TestResult, ThemeConfig, ThemeMode } from '@/types/typing';
+import { DEFAULT_THEME_MODE, getThemeByMode } from './themes';
 
 const SETTINGS_KEY = 'ketikkilat_settings_v1';
 const HISTORY_KEY = 'ketikkilat_history_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  themeId: '10ff-classic',
-  customTheme: {
-    ...DEFAULT_THEME,
-    id: 'custom',
-    name: 'Kustom',
-  },
+  themeMode: DEFAULT_THEME_MODE,
   soundEnabled: true,
   soundVolume: 50,
   soundProfile: 'mechanical',
@@ -26,13 +21,28 @@ export const DEFAULT_SETTINGS: UserSettings = {
   liveTimer: true,
 };
 
+const LEGACY_DARK_THEMES = new Set(['10ff-dark', 'midnight', 'oled']);
+
 export function loadSettings(): UserSettings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+
+    // Migrate legacy multi-theme settings to single light/dark themeMode
+    let themeMode: ThemeMode = DEFAULT_THEME_MODE;
+    if (parsed.themeMode === 'dark' || parsed.themeMode === 'light') {
+      themeMode = parsed.themeMode;
+    } else if (typeof parsed.themeId === 'string' && LEGACY_DARK_THEMES.has(parsed.themeId)) {
+      themeMode = 'dark';
+    }
+
+    return {
+      ...DEFAULT_SETTINGS,
+      ...(parsed as Partial<UserSettings>),
+      themeMode,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -92,10 +102,7 @@ export function deleteHistoryItem(id: string): TestResult[] {
 }
 
 export function getActiveTheme(settings: UserSettings): ThemeConfig {
-  if (settings.themeId === 'custom') {
-    return settings.customTheme;
-  }
-  return THEME_PRESETS.find((t) => t.id === settings.themeId) || DEFAULT_THEME;
+  return getThemeByMode(settings.themeMode);
 }
 
 const USERNAME_KEY = 'ketikkilat_username_v1';
@@ -127,4 +134,3 @@ export function getOrCreateClientId(): string {
   }
   return activeTabClientId;
 }
-

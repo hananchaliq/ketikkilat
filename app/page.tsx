@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Navbar } from '@/components/Navbar';
 import { LiveStats } from '@/components/LiveStats';
 import { TypingArea } from '@/components/TypingArea';
 import { ResultsView } from '@/components/ResultsView';
 import { SettingsModal } from '@/components/SettingsModal';
-import { ThemeModal } from '@/components/ThemeModal';
 import { HistoryModal } from '@/components/HistoryModal';
 import { GuideModal } from '@/components/GuideModal';
 import { KeyboardVisualizer } from '@/components/KeyboardVisualizer';
@@ -20,12 +20,11 @@ import {
   saveResultToHistory,
   clearHistory,
   deleteHistoryItem,
-  getActiveTheme,
   loadUsername,
   saveUsername,
   getOrCreateClientId,
 } from '@/lib/storage';
-import { applyThemeToDom } from '@/lib/themes';
+import { applyThemeToDom, transitionThemeMode } from '@/lib/themes';
 import {
   UserSettings,
   TestState,
@@ -57,7 +56,6 @@ export default function TypingApp() {
 
   // Modal States
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isThemeOpen, setIsThemeOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
@@ -134,8 +132,8 @@ export default function TypingApp() {
 
   // Synchronize active theme CSS variables to DOM
   useEffect(() => {
-    applyThemeToDom(getActiveTheme(settings));
-  }, [settings]);
+    applyThemeToDom(settings.themeMode);
+  }, [settings.themeMode]);
 
   // Restore UI visibility when mouse moves during Focus Mode
   useEffect(() => {
@@ -498,20 +496,20 @@ export default function TypingApp() {
   // Global Escape key to instantly restart test
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (isSettingsOpen || isThemeOpen || isHistoryOpen || isGuideOpen) return;
+      if (isSettingsOpen || isHistoryOpen || isGuideOpen) return;
       if (e.key === 'Escape') {
         resetTest();
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isSettingsOpen, isThemeOpen, isHistoryOpen, isGuideOpen, resetTest]);
+  }, [isSettingsOpen, isHistoryOpen, isGuideOpen, resetTest]);
 
   // Update theme & save settings when settings change
   const handleUpdateSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
     saveSettings(newSettings);
-    applyThemeToDom(getActiveTheme(newSettings));
+    applyThemeToDom(newSettings.themeMode);
 
     if (newSettings.timeDuration !== leaderboardDuration) {
       setLeaderboardDuration(newSettings.timeDuration);
@@ -523,6 +521,17 @@ export default function TypingApp() {
       wordsRef.current = generated;
       setWords(generated);
     }
+  };
+
+  // Toggle light/dark theme with circular reveal animation from button
+  const handleToggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const nextMode = settings.themeMode === 'dark' ? 'light' : 'dark';
+    const buttonEl = event.currentTarget;
+    transitionThemeMode(nextMode, buttonEl, (mode) => {
+      const updated: UserSettings = { ...settings, themeMode: mode };
+      setSettings(updated);
+      saveSettings(updated);
+    });
   };
 
   // Input change handler
@@ -598,7 +607,6 @@ export default function TypingApp() {
       }
       if (e.key === 'Escape') {
         setIsSettingsOpen(false);
-        setIsThemeOpen(false);
         setIsHistoryOpen(false);
         setIsGuideOpen(false);
       }
@@ -854,7 +862,7 @@ export default function TypingApp() {
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
           onOpenSettings={() => setIsSettingsOpen(true)}
-          onOpenThemes={() => setIsThemeOpen(true)}
+          onToggleTheme={handleToggleTheme}
           onOpenHistory={() => setIsHistoryOpen(true)}
           onOpenGuide={() => setIsGuideOpen(true)}
           onRestartTest={() => resetTest()}
@@ -875,7 +883,7 @@ export default function TypingApp() {
           <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-[var(--text-main)] font-sans">
             Tes Mengetik Bahasa Indonesia
           </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
+          <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed text-pretty">
             Uji dan tingkatkan kecepatan mengetik kata-kata Bahasa Indonesia (WPM) secara langsung di dalam teks.
           </p>
         </div>
@@ -892,27 +900,38 @@ export default function TypingApp() {
                 { label: '60 Detik', dur: 60 },
                 { label: '30 Detik', dur: 30 },
                 { label: '120 Detik', dur: 120 },
-              ].map((btn) => (
-                <button
-                  key={btn.dur}
-                  type="button"
-                  onClick={() => {
-                    handleUpdateSettings({
-                      ...settings,
-                      mode: 'time',
-                      timeDuration: btn.dur,
-                    });
-                    resetTest();
-                  }}
-                  className={`h-8 px-3 rounded-md text-xs transition-colors cursor-pointer border whitespace-nowrap shrink-0 font-display tabular-nums ${
-                    settings.mode === 'time' && settings.timeDuration === btn.dur
-                      ? 'bg-[var(--color-accent)] text-white border-transparent font-semibold'
-                      : 'border-[var(--bg-border)] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-[var(--bg-surface)]'
-                  }`}
-                >
-                  {btn.label}
-                </button>
-              ))}
+              ].map((btn) => {
+                const isActive = settings.mode === 'time' && settings.timeDuration === btn.dur;
+                return (
+                  <motion.button
+                    key={btn.dur}
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => {
+                      handleUpdateSettings({
+                        ...settings,
+                        mode: 'time',
+                        timeDuration: btn.dur,
+                      });
+                      resetTest();
+                    }}
+                    className={`relative h-8 px-3 rounded-md text-xs transition-colors cursor-pointer border whitespace-nowrap shrink-0 font-display tabular-nums ${
+                      isActive
+                        ? 'text-white border-transparent font-semibold'
+                        : 'border-[var(--bg-border)] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-[var(--bg-surface)]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="duration-pill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                        className="absolute inset-0 rounded-md bg-[var(--color-accent)] -z-0"
+                      />
+                    )}
+                    <span className="relative z-10">{btn.label}</span>
+                  </motion.button>
+                );
+              })}
 
               <span className="text-[var(--bg-border)] px-0.5">|</span>
 
@@ -972,55 +991,72 @@ export default function TypingApp() {
         />
 
         {/* View Switch: Active Typing Test vs Result Screen */}
-        {testState === 'completed' && testResult ? (
-          <ResultsView
-            result={testResult}
-            personalBest={personalBest}
-            previousResult={previousResult}
-            mistakes={mistakes}
-            onRestart={() => resetTest()}
-            onChangeWords={() => resetTest(generateWordList(settings.difficulty, 300))}
-            onOpenHistory={() => setIsHistoryOpen(true)}
-            onPracticeMistakes={handlePracticeMistakes}
-            username={username}
-            onSubmitToLeaderboard={(newUsername) => handleUpdateUsername(newUsername)}
-            leaderboardStatus={leaderboardMessage}
-          />
-        ) : (
-          <div className="flex flex-col gap-1">
-            <TypingArea
-              words={words}
-              currentWordIndex={currentWordIndex}
-              currentInput={currentInput}
-              onInputChange={handleInputChange}
-              onWordComplete={handleWordComplete}
-              onStartTest={startTest}
-              testState={testState}
-              completedWords={completedWords}
-              settings={settings}
-              timeLeft={timeLeft}
-              onRestart={() => resetTest()}
-              streak={streak}
-              liveWpm={liveWpm}
-              onUpdateSettings={handleUpdateSettings}
-              onKeyActivity={(k) => setActiveKey(k)}
-              paceTargetWpm={paceTargetWpm}
-              paceLabel={paceLabel}
-              onCyclePaceTarget={handleCyclePaceTarget}
-              focusModeEnabled={focusModeEnabled}
-              onToggleFocusMode={() => setFocusModeEnabled((f) => !f)}
-            />
+        <AnimatePresence mode="wait">
+          {testState === 'completed' && testResult ? (
+            <motion.div
+              key="results-view"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <ResultsView
+                result={testResult}
+                personalBest={personalBest}
+                previousResult={previousResult}
+                mistakes={mistakes}
+                onRestart={() => resetTest()}
+                onChangeWords={() => resetTest(generateWordList(settings.difficulty, 300))}
+                onOpenHistory={() => setIsHistoryOpen(true)}
+                onPracticeMistakes={handlePracticeMistakes}
+                username={username}
+                onSubmitToLeaderboard={(newUsername) => handleUpdateUsername(newUsername)}
+                leaderboardStatus={leaderboardMessage}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="typing-view"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col gap-1"
+            >
+              <TypingArea
+                words={words}
+                currentWordIndex={currentWordIndex}
+                currentInput={currentInput}
+                onInputChange={handleInputChange}
+                onWordComplete={handleWordComplete}
+                onStartTest={startTest}
+                testState={testState}
+                completedWords={completedWords}
+                settings={settings}
+                timeLeft={timeLeft}
+                onRestart={() => resetTest()}
+                streak={streak}
+                liveWpm={liveWpm}
+                onUpdateSettings={handleUpdateSettings}
+                onKeyActivity={(k) => setActiveKey(k)}
+                paceTargetWpm={paceTargetWpm}
+                paceLabel={paceLabel}
+                onCyclePaceTarget={handleCyclePaceTarget}
+                focusModeEnabled={focusModeEnabled}
+                onToggleFocusMode={() => setFocusModeEnabled((f) => !f)}
+              />
 
-            <KeyboardVisualizer
-              activeKey={activeKey}
-              nextChar={
-                currentInput.length < (words[currentWordIndex] || '').length
-                  ? (words[currentWordIndex] || '')[currentInput.length]
-                  : ' '
-              }
-            />
-          </div>
-        )}
+              <KeyboardVisualizer
+                activeKey={activeKey}
+                nextChar={
+                  currentInput.length < (words[currentWordIndex] || '').length
+                    ? (words[currentWordIndex] || '')[currentInput.length]
+                    : ' '
+                }
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Persistent Leaderboard Section */}
         <div
@@ -1155,10 +1191,10 @@ export default function TypingApp() {
             </button>
             <span>·</span>
             <button
-              onClick={() => setIsThemeOpen(true)}
-              className="hover:text-[var(--text-main)] cursor-pointer"
+              onClick={handleToggleTheme}
+              className="hover:text-[var(--text-main)] cursor-pointer transition-colors"
             >
-              Tema
+              {settings.themeMode === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
             </button>
           </div>
         </div>
@@ -1171,13 +1207,6 @@ export default function TypingApp() {
         settings={settings}
         onUpdateSettings={handleUpdateSettings}
         onClearHistory={handleClearAllHistory}
-      />
-
-      <ThemeModal
-        isOpen={isThemeOpen}
-        onClose={() => setIsThemeOpen(false)}
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
       />
 
       <HistoryModal

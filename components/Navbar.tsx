@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Volume2,
   VolumeX,
   Settings,
-  Palette,
+  Sun,
+  Moon,
   RotateCcw,
   Users,
   History,
@@ -20,7 +22,7 @@ interface NavbarProps {
   settings: UserSettings;
   onUpdateSettings: (settings: UserSettings) => void;
   onOpenSettings: () => void;
-  onOpenThemes: () => void;
+  onToggleTheme: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onOpenHistory: () => void;
   onOpenGuide: () => void;
   onRestartTest: () => void;
@@ -35,7 +37,7 @@ export function Navbar({
   settings,
   onUpdateSettings,
   onOpenSettings,
-  onOpenThemes,
+  onToggleTheme,
   onOpenHistory,
   onOpenGuide,
   onRestartTest,
@@ -106,23 +108,37 @@ export function Navbar({
           <nav className="hidden md:flex items-center gap-1 text-xs font-medium">
             <button
               onClick={() => setActiveTab('test')}
-              className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`relative px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'test'
-                  ? 'bg-[var(--bg-app)] text-[var(--color-accent)] font-semibold'
+                  ? 'text-[var(--color-accent)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
-              Tes Kecepatan
+              {activeTab === 'test' && (
+                <motion.span
+                  layoutId="navbar-active-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-md bg-[var(--bg-app)] -z-0"
+                />
+              )}
+              <span className="relative z-10">Tes Kecepatan</span>
             </button>
             <button
               onClick={() => setActiveTab('practice')}
-              className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+              className={`relative px-3 py-1.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'practice'
-                  ? 'bg-[var(--bg-app)] text-[var(--color-accent)] font-semibold'
+                  ? 'text-[var(--color-accent)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
-              Latihan Bebas
+              {activeTab === 'practice' && (
+                <motion.span
+                  layoutId="navbar-active-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-md bg-[var(--bg-app)] -z-0"
+                />
+              )}
+              <span className="relative z-10">Latihan Bebas</span>
             </button>
             <button
               onClick={onOpenHistory}
@@ -238,7 +254,8 @@ export function Navbar({
           </button>
 
           {/* Sound Toggle */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.92 }}
             onClick={toggleSound}
             title={
               settings.soundEnabled
@@ -259,21 +276,55 @@ export function Navbar({
             ) : (
               <VolumeX className="h-4 w-4" />
             )}
-          </button>
+          </motion.button>
 
-          {/* Theme Switcher */}
-          <button
-            onClick={onOpenThemes}
-            title="Ganti Tema & Warna"
-            aria-label="Ganti Tema"
-            className="h-9 w-9 flex items-center justify-center rounded-md border text-[var(--text-main)] transition-colors hover:bg-[var(--bg-app)] cursor-pointer"
+          {/* Theme Mode Toggle (Light / Dark with Circular Reveal) */}
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            onClick={onToggleTheme}
+            title={
+              settings.themeMode === 'dark'
+                ? 'Beralih ke Mode Terang'
+                : 'Beralih ke Mode Gelap'
+            }
+            aria-label={
+              settings.themeMode === 'dark'
+                ? 'Beralih ke Mode Terang'
+                : 'Beralih ke Mode Gelap'
+            }
+            className="h-9 w-9 flex items-center justify-center rounded-md border text-[var(--text-main)] transition-colors hover:bg-[var(--bg-app)] cursor-pointer overflow-hidden"
             style={{ borderColor: 'var(--bg-border)' }}
           >
-            <Palette className="h-4 w-4" />
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {settings.themeMode === 'dark' ? (
+                <motion.span
+                  key="sun"
+                  initial={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center justify-center text-amber-400"
+                >
+                  <Sun className="h-4 w-4" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ opacity: 0, rotate: 45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: -45, scale: 0.7 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center justify-center text-[var(--text-main)]"
+                >
+                  <Moon className="h-4 w-4" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
           {/* Settings */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.92 }}
             onClick={onOpenSettings}
             title="Pengaturan"
             aria-label="Pengaturan"
@@ -281,7 +332,7 @@ export function Navbar({
             style={{ borderColor: 'var(--bg-border)' }}
           >
             <Settings className="h-4 w-4" />
-          </button>
+          </motion.button>
         </div>
       </div>
     </header>
